@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  margin: 0;
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  background: #0f172a;
+  color: #e2e8f0;
+}
+
+/* Reproduce the curly outlined badge field used in template 1 */
+.field-box {
+  position: relative;
+  border: 3px solid #000;
+  border-radius: 9999px;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  box-shadow: 2px 2px 0 #000;
+}
+
+.curved-species {
+  /* fallback styling — actual curve is done via SVG textPath */
+}
