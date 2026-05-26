@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { toPng } from 'html-to-image';
+import { toBlob } from 'html-to-image';
 import { removeBackground } from '@imgly/background-removal';
 import type { BadgeData, TemplateId } from './types';
 import { SEXO_OPTIONS } from './types';
@@ -93,16 +93,44 @@ export default function App() {
     const prevTransform = node.style.transform;
     node.style.transform = 'none';
     try {
-      const dataUrl = await toPng(node, {
+      const blob = await toBlob(node, {
         pixelRatio: 2,
         cacheBust: true,
         width: 1024,
         height: 640,
       });
+      if (!blob) throw new Error('Falha ao gerar imagem');
+
+      const filename = `cracha-${(data.nome || 'passaro').replace(/\s+/g, '-')}.png`;
+
+      // Mobile-friendly: Web Share API with file (works on iOS/Android)
+      const file = new File([blob], filename, { type: 'image/png' });
+      const nav = navigator as Navigator & {
+        canShare?: (data: { files: File[] }) => boolean;
+        share?: (data: { files: File[]; title?: string }) => Promise<void>;
+      };
+      if (nav.canShare?.({ files: [file] }) && nav.share) {
+        try {
+          await nav.share({ files: [file], title: filename });
+          return;
+        } catch (err) {
+          if ((err as Error).name === 'AbortError') return;
+        }
+      }
+
+      // Fallback: blob URL download
+      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.download = `cracha-${data.nome || 'passaro'}.png`;
-      a.href = dataUrl;
+      a.download = filename;
+      a.href = url;
+      a.rel = 'noopener';
+      document.body.appendChild(a);
       a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      console.error(err);
+      alert('Erro ao gerar o crachá: ' + (err as Error).message);
     } finally {
       node.style.transform = prevTransform;
     }
