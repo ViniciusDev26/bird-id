@@ -65,6 +65,15 @@ export default function App() {
   const update = <K extends keyof BadgeData>(key: K, value: BadgeData[K]) =>
     setData((d) => ({ ...d, [key]: value }));
 
+  async function blobToDataUrl(blob: Blob): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result as string);
+      r.onerror = () => reject(r.error);
+      r.readAsDataURL(blob);
+    });
+  }
+
   async function handlePhoto(file: File) {
     setProcessing(true);
     try {
@@ -72,8 +81,8 @@ export default function App() {
       if (removeBg) {
         blob = await removeBackground(file);
       }
-      const url = URL.createObjectURL(blob);
-      update('fotoUrl', url);
+      const dataUrl = await blobToDataUrl(blob);
+      update('fotoUrl', dataUrl);
     } catch (err) {
       console.error(err);
       alert('Erro ao processar a foto.');
@@ -82,9 +91,9 @@ export default function App() {
     }
   }
 
-  function handleFundo(file: File) {
-    const url = URL.createObjectURL(file);
-    update('fundoUrl', url);
+  async function handleFundo(file: File) {
+    const dataUrl = await blobToDataUrl(file);
+    update('fundoUrl', dataUrl);
   }
 
   async function exportPng() {

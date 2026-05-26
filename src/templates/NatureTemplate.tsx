@@ -69,7 +69,7 @@ export default function NatureTemplate({ data }: Props) {
             src={data.fotoUrl}
             alt=""
             style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-            crossOrigin="anonymous"
+
           />
         )}
       </div>

@@ -78,7 +78,7 @@ export default function ClassicTemplate({ data }: Props) {
               height: '100%',
               objectFit: 'cover',
             }}
-            crossOrigin="anonymous"
+
           />
         )}
         {/* Nome científico em curva */}
