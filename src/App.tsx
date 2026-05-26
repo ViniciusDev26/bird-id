@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toPng } from 'html-to-image';
 import { removeBackground } from '@imgly/background-removal';
 import type { BadgeData, TemplateId } from './types';
@@ -88,21 +88,28 @@ export default function App() {
   }
 
   async function exportPng() {
-    if (!previewRef.current) return;
-    const node = previewRef.current.firstElementChild as HTMLElement;
+    const node = previewRef.current;
     if (!node) return;
-    const dataUrl = await toPng(node, {
-      pixelRatio: 2,
-      cacheBust: true,
-    });
-    const a = document.createElement('a');
-    a.download = `cracha-${data.nome || 'passaro'}.png`;
-    a.href = dataUrl;
-    a.click();
+    const prevTransform = node.style.transform;
+    node.style.transform = 'none';
+    try {
+      const dataUrl = await toPng(node, {
+        pixelRatio: 2,
+        cacheBust: true,
+        width: 1024,
+        height: 640,
+      });
+      const a = document.createElement('a');
+      a.download = `cracha-${data.nome || 'passaro'}.png`;
+      a.href = dataUrl;
+      a.click();
+    } finally {
+      node.style.transform = prevTransform;
+    }
   }
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row gap-6 p-6 bg-slate-900">
+    <div className="min-h-screen flex flex-col-reverse lg:flex-row gap-4 sm:gap-6 p-3 sm:p-6 bg-slate-900">
       {/* Form */}
       <aside className="w-full lg:w-[380px] bg-slate-800 rounded-2xl p-5 space-y-4 text-slate-100 shadow-xl">
         <h1 className="text-2xl font-bold">Editor de Crachá</h1>
@@ -229,18 +236,61 @@ export default function App() {
       </aside>
 
       {/* Preview */}
-      <main className="flex-1 flex items-start justify-center overflow-auto">
+      <main className="flex-1 flex items-start justify-center lg:sticky lg:top-6 lg:self-start">
+        <ResponsivePreview previewRef={previewRef}>
+          {renderTemplate(template, data)}
+        </ResponsivePreview>
+      </main>
+    </div>
+  );
+}
+
+const BADGE_W = 1024;
+const BADGE_H = 640;
+
+function ResponsivePreview({
+  previewRef,
+  children,
+}: {
+  previewRef: React.RefObject<HTMLDivElement | null>;
+  children: React.ReactNode;
+}) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => {
+      const w = entry.contentRect.width;
+      setScale(Math.min(1, w / BADGE_W));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  return (
+    <div ref={wrapRef} className="w-full" style={{ maxWidth: BADGE_W }}>
+      <div
+        style={{
+          width: '100%',
+          height: BADGE_H * scale,
+          position: 'relative',
+          overflow: 'hidden',
+        }}
+      >
         <div
           ref={previewRef}
           style={{
-            transformOrigin: 'top center',
-            transform: 'scale(min(1, calc(100vw - 460px) / 1024))',
+            width: BADGE_W,
+            height: BADGE_H,
+            transformOrigin: 'top left',
+            transform: `scale(${scale})`,
           }}
-          className="origin-top"
         >
-          {renderTemplate(template, data)}
+          {children}
         </div>
-      </main>
+      </div>
     </div>
   );
 }
